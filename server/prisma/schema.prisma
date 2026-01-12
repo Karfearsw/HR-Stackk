@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  onboardingProgress OnboardingProgress[]
+  deals              Deal[]
+  documents          Document[]
+  formSubmissions    FormSubmission[]
+}
+
+model OnboardingTask {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  requiredFor String
+  order       Int      @default(0)
+  type        String   @default("CHECKBOX")
+  requiredFields String?
+  
+  // Relations
+  progress    OnboardingProgress[]
+  documents   Document[]
+  submissions FormSubmission[]
+}
+
+model OnboardingProgress {
+  id        String   @id @default(uuid())
+  completed Boolean  @default(false)
+  completedAt DateTime?
+  updatedAt  DateTime @default(now()) @updatedAt
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  taskId    String
+  task      OnboardingTask @relation(fields: [taskId], references: [id])
+
+  @@unique([userId, taskId])
+}
+
+model Deal {
+  id             String   @id @default(uuid())
+  propertyAddress String
+  salePrice      Float
+  commissionRate Float
+  commissionAmount Float
+  status         String
+  dealDate       DateTime
+  
+  agentId        String
+  agent          User     @relation(fields: [agentId], references: [id])
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Document {
+  id        String   @id @default(uuid())
+  title     String
+  type      String
+  url       String
+  taskId    String?
+  task      OnboardingTask? @relation(fields: [taskId], references: [id])
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  createdAt DateTime @default(now())
+}
+
+model Resource {
+  id        String   @id @default(uuid())
+  title     String
+  category  String
+  content   String?
+  fileUrl   String?
+  
+  createdAt DateTime @default(now())
+}
+
+model FormSubmission {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  taskId    String
+  task      OnboardingTask @relation(fields: [taskId], references: [id])
+  data      String
+  submittedAt DateTime @default(now())
+}
